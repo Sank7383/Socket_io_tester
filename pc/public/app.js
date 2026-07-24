@@ -25,6 +25,11 @@
     periodicInterval: document.getElementById("periodic-interval"),
     btnPeriodic: document.getElementById("btn-periodic"),
     periodicStatus: document.getElementById("periodic-status"),
+    qsLabel: document.getElementById("qs-label"),
+    qsEvent: document.getElementById("qs-event"),
+    qsPayload: document.getElementById("qs-payload"),
+    btnQsAdd: document.getElementById("btn-qs-add"),
+    qsList: document.getElementById("qs-list"),
     log: document.getElementById("log"),
     btnClearLog: document.getElementById("btn-clear-log"),
   };
@@ -34,6 +39,8 @@
   const watchedHandlers = new Map();
   let originalOnEvent = null;
   let periodicTimer = null;
+  /** @type {Array<{id:string,label:string,event:string,payload:string}>} */
+  let quickSends = [];
 
   // ---------- persistence ----------
 
@@ -55,6 +62,9 @@
     const watched = Array.isArray(saved.watched) && saved.watched.length ? saved.watched : ["message", "welcome"];
     watched.forEach(addWatchChip);
     els.watchAll.checked = !!saved.watchAll;
+
+    quickSends = Array.isArray(saved.quickSends) ? saved.quickSends : [];
+    renderQuickList();
   }
 
   function saveConfig() {
@@ -67,8 +77,14 @@
       ssl: els.ssl.checked,
       watched: Array.from(watchedHandlers.keys()),
       watchAll: els.watchAll.checked,
+      quickSends,
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  }
+
+  function generateId() {
+    if (window.crypto && typeof crypto.randomUUID === "function") return crypto.randomUUID();
+    return `qs-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   }
 
   // ---------- logging (textContent only: payloads come from an untrusted server) ----------
@@ -304,6 +320,118 @@
     log("event", "Stopped periodic send");
   }
 
+  // ---------- quick send (saved event/payload presets) ----------
+
+  function renderQuickList() {
+    els.qsList.innerHTML = ""; // list content is app-authored (not from the remote server), safe to clear this way
+
+    quickSends.forEach((item) => {
+      const li = document.createElement("li");
+      li.className = "quick-item";
+      li.dataset.id = item.id;
+
+      const main = document.createElement("div");
+      main.className = "quick-main";
+
+      const label = document.createElement("span");
+      label.className = "quick-label";
+      label.textContent = item.label;
+      label.tabIndex = 0;
+      label.title = "Click to rename";
+      label.addEventListener("click", () => beginRenameQuickSend(item.id));
+      label.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          beginRenameQuickSend(item.id);
+        }
+      });
+
+      const meta = document.createElement("span");
+      meta.className = "quick-meta";
+      meta.textContent = item.payload ? `${item.event} · ${item.payload}` : item.event;
+
+      main.append(label, meta);
+
+      const actions = document.createElement("div");
+      actions.className = "quick-actions";
+
+      const sendBtn = document.createElement("button");
+      sendBtn.type = "button";
+      sendBtn.className = "btn btn--small btn--primary";
+      sendBtn.textContent = "Send";
+      sendBtn.addEventListener("click", () => sendEvent(item.event, item.payload));
+
+      const deleteBtn = document.createElement("button");
+      deleteBtn.type = "button";
+      deleteBtn.className = "btn btn--small";
+      deleteBtn.textContent = "Delete";
+      deleteBtn.addEventListener("click", () => removeQuickSend(item.id));
+
+      actions.append(sendBtn, deleteBtn);
+      li.append(main, actions);
+      els.qsList.appendChild(li);
+    });
+  }
+
+  function addQuickSend() {
+    const eventName = els.qsEvent.value.trim();
+    const payload = els.qsPayload.value.trim();
+    const label = els.qsLabel.value.trim() || eventName;
+
+    if (!eventName) {
+      log("error", "Event name is required to add a quick send item");
+      return;
+    }
+
+    quickSends.push({ id: generateId(), label, event: eventName, payload });
+    saveConfig();
+    renderQuickList();
+
+    els.qsLabel.value = "";
+    els.qsEvent.value = "";
+    els.qsPayload.value = "";
+    els.qsLabel.focus();
+  }
+
+  function removeQuickSend(id) {
+    quickSends = quickSends.filter((q) => q.id !== id);
+    saveConfig();
+    renderQuickList();
+  }
+
+  function beginRenameQuickSend(id) {
+    const item = quickSends.find((q) => q.id === id);
+    const li = els.qsList.querySelector(`li[data-id="${id}"]`);
+    if (!item || !li) return;
+
+    const labelEl = li.querySelector(".quick-label");
+    const input = document.createElement("input");
+    input.type = "text";
+    input.className = "quick-label-input";
+    input.value = item.label;
+
+    const commit = () => {
+      item.label = input.value.trim() || item.event;
+      saveConfig();
+      renderQuickList();
+    };
+
+    input.addEventListener("blur", commit);
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        input.blur();
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        renderQuickList();
+      }
+    });
+
+    labelEl.replaceWith(input);
+    input.focus();
+    input.select();
+  }
+
   // ---------- wiring ----------
 
   els.configForm.addEventListener("submit", (e) => {
@@ -337,6 +465,16 @@
   });
 
   els.watchAll.addEventListener("change", saveConfig);
+
+  els.btnQsAdd.addEventListener("click", addQuickSend);
+  [els.qsLabel, els.qsEvent, els.qsPayload].forEach((input) => {
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        addQuickSend();
+      }
+    });
+  });
 
   els.btnClearLog.addEventListener("click", () => {
     els.log.innerHTML = "";

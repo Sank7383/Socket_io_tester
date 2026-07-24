@@ -95,7 +95,18 @@
         <p id="periodic-status" class="hint" hidden></p>
       </form>
 
+      <h2>Quick Send</h2>
+      <p class="hint">Save frequently used event + payload pairs for one-click sending. Click a label to rename it.</p>
+      <div class="quick-add-grid">
+        <input type="text" id="qs-label" placeholder="Label (optional)" />
+        <input type="text" id="qs-event" placeholder="Event name" />
+        <input type="text" id="qs-payload" placeholder="Payload (optional)" />
+        <button type="button" id="btn-qs-add" class="btn">Add</button>
+      </div>
+      <ul id="qs-list" class="quick-list"></ul>
+
       <div class="log-header">
+
         <h2>Log</h2>
         <button type="button" id="btn-clear-log" class="btn btn--small">Clear</button>
       </div>

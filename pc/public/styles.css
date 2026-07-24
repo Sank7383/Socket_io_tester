@@ -229,6 +229,80 @@ textarea:focus {
   padding: 2px 6px;
 }
 
+.quick-add-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.4fr auto;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.quick-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.quick-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: #f8f9fc;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+
+.quick-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.quick-label {
+  font-weight: 600;
+  cursor: text;
+  border-bottom: 1px dashed transparent;
+}
+
+.quick-label:hover,
+.quick-label:focus {
+  border-bottom-color: var(--primary);
+  outline: none;
+}
+
+.quick-label-input {
+  font: inherit;
+  font-weight: 600;
+  border: 1px solid var(--primary);
+  border-radius: 4px;
+  padding: 1px 4px;
+}
+
+.quick-meta {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.quick-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 860px) {
+  .quick-add-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .log-header {
   display: flex;
   align-items: center;
