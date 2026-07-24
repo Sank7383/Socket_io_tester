@@ -1,0 +1,14 @@
+{
+  "name": "socket-io-tester-pc",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PC-based Socket.IO client tester that mimics the ESP8266 firmware's connect/emit/event-handler behavior",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "ui": "node server.js"
+  },
+  "dependencies": {
+    "socket.io-client": "^2.5.0"
+  }
+}

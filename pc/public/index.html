@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Socket.IO Tester</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <h1>Socket.IO Tester</h1>
+    <div id="status" class="status status--disconnected">Disconnected</div>
+  </header>
+
+  <main class="layout">
+    <section class="panel">
+      <h2>Connection</h2>
+      <form id="config-form" autocomplete="off">
+        <label>
+          Host
+          <input type="text" id="cfg-host" placeholder="your.server.com" required />
+        </label>
+        <label>
+          Port
+          <input type="number" id="cfg-port" min="1" max="65535" placeholder="80" required />
+        </label>
+        <label>
+          Path
+          <input type="text" id="cfg-path" placeholder="/socket.io" />
+        </label>
+        <div class="row">
+          <label>
+            Asccode
+            <input type="text" id="cfg-asccode" placeholder="0" />
+          </label>
+          <label>
+            Bed ID
+            <input type="text" id="cfg-bedid" placeholder="1" />
+          </label>
+        </div>
+        <label class="checkbox">
+          <input type="checkbox" id="cfg-ssl" />
+          Use SSL (https/wss)
+        </label>
+
+        <div class="actions">
+          <button type="submit" id="btn-connect" class="btn btn--primary">Connect</button>
+          <button type="button" id="btn-disconnect" class="btn" disabled>Disconnect</button>
+        </div>
+        <p id="config-error" class="field-error" hidden></p>
+      </form>
+
+      <h2>Watched Events</h2>
+      <p class="hint">Register a handler for each event name your server emits.</p>
+      <div class="add-row">
+        <input type="text" id="watch-input" placeholder="e.g. message" />
+        <button type="button" id="btn-watch-add" class="btn">Add</button>
+      </div>
+      <ul id="watch-list" class="chip-list"></ul>
+    </section>
+
+    <section class="panel panel--wide">
+      <h2>Send Event</h2>
+      <form id="send-form">
+        <div class="row">
+          <label>
+            Event name
+            <input type="text" id="send-event" placeholder="e.g. update_status" required />
+          </label>
+        </div>
+        <label>
+          Payload (JSON or plain text, optional)
+          <textarea id="send-payload" rows="3" placeholder='{"id":1,"on":true}'></textarea>
+        </label>
+        <div class="actions">
+          <button type="submit" class="btn btn--primary">Send</button>
+        </div>
+      </form>
+
+      <div class="log-header">
+        <h2>Log</h2>
+        <button type="button" id="btn-clear-log" class="btn btn--small">Clear</button>
+      </div>
+      <div id="log" class="log" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <script src="/vendor/socket.io.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
