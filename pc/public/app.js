@@ -18,9 +18,13 @@
     watchInput: document.getElementById("watch-input"),
     btnWatchAdd: document.getElementById("btn-watch-add"),
     watchList: document.getElementById("watch-list"),
+    watchAll: document.getElementById("watch-all"),
     sendForm: document.getElementById("send-form"),
     sendEvent: document.getElementById("send-event"),
     sendPayload: document.getElementById("send-payload"),
+    periodicInterval: document.getElementById("periodic-interval"),
+    btnPeriodic: document.getElementById("btn-periodic"),
+    periodicStatus: document.getElementById("periodic-status"),
     log: document.getElementById("log"),
     btnClearLog: document.getElementById("btn-clear-log"),
   };
@@ -28,6 +32,8 @@
   let socket = null;
   /** @type {Map<string, Function>} */
   const watchedHandlers = new Map();
+  let originalOnEvent = null;
+  let periodicTimer = null;
 
   // ---------- persistence ----------
 
@@ -48,6 +54,7 @@
 
     const watched = Array.isArray(saved.watched) && saved.watched.length ? saved.watched : ["message", "welcome"];
     watched.forEach(addWatchChip);
+    els.watchAll.checked = !!saved.watchAll;
   }
 
   function saveConfig() {
@@ -59,6 +66,7 @@
       bedid: els.bedid.value.trim(),
       ssl: els.ssl.checked,
       watched: Array.from(watchedHandlers.keys()),
+      watchAll: els.watchAll.checked,
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
   }
@@ -139,6 +147,20 @@
     saveConfig();
   }
 
+  // ---------- catch-all (socket.io-client v2 has no built-in onAny) ----------
+
+  function applyCatchAll(sock) {
+    originalOnEvent = sock.onevent.bind(sock);
+    sock.onevent = function (packet) {
+      const args = (packet && packet.data) || [];
+      const name = args[0];
+      if (els.watchAll.checked && name && !watchedHandlers.has(name)) {
+        log("event", `${name} -> ${stringifyArgs(args.slice(1))}`);
+      }
+      originalOnEvent(packet);
+    };
+  }
+
   // ---------- connection ----------
 
   function validateConfig() {
@@ -204,16 +226,19 @@
     for (const [name, handler] of watchedHandlers.entries()) {
       socket.on(name, handler);
     }
+    applyCatchAll(socket);
 
     els.btnConnect.disabled = true;
     els.btnDisconnect.disabled = false;
   }
 
   function disconnect() {
+    stopPeriodic();
     if (socket) {
       socket.disconnect();
       socket = null;
     }
+    originalOnEvent = null;
     setStatus("disconnected", "Disconnected");
     els.btnConnect.disabled = false;
     els.btnDisconnect.disabled = true;
@@ -246,6 +271,39 @@
     log("sent", `${name} -> ${payloadRaw || "(no payload)"}`);
   }
 
+  // ---------- periodic send ----------
+
+  function startPeriodic() {
+    const name = els.sendEvent.value.trim();
+    const payloadRaw = els.sendPayload.value.trim();
+    const interval = parseInt(els.periodicInterval.value, 10);
+
+    if (!name) {
+      log("error", "Event name is required for periodic send");
+      return;
+    }
+    if (!Number.isInteger(interval) || interval < 100) {
+      log("error", "Interval must be a number >= 100ms");
+      return;
+    }
+
+    stopPeriodic();
+    periodicTimer = setInterval(() => sendEvent(name, payloadRaw), interval);
+    els.btnPeriodic.textContent = "Stop Periodic";
+    els.periodicStatus.hidden = false;
+    els.periodicStatus.textContent = `Sending "${name}" every ${interval}ms`;
+    log("event", `Started periodic send of "${name}" every ${interval}ms`);
+  }
+
+  function stopPeriodic() {
+    if (!periodicTimer) return;
+    clearInterval(periodicTimer);
+    periodicTimer = null;
+    els.btnPeriodic.textContent = "Start Periodic";
+    els.periodicStatus.hidden = true;
+    log("event", "Stopped periodic send");
+  }
+
   // ---------- wiring ----------
 
   els.configForm.addEventListener("submit", (e) => {
@@ -273,9 +331,18 @@
     sendEvent(els.sendEvent.value.trim(), els.sendPayload.value.trim());
   });
 
+  els.btnPeriodic.addEventListener("click", () => {
+    if (periodicTimer) stopPeriodic();
+    else startPeriodic();
+  });
+
+  els.watchAll.addEventListener("change", saveConfig);
+
   els.btnClearLog.addEventListener("click", () => {
     els.log.innerHTML = "";
   });
+
+  window.addEventListener("beforeunload", stopPeriodic);
 
   loadConfig();
   setStatus("disconnected", "Disconnected");

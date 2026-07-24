@@ -57,6 +57,11 @@
         <button type="button" id="btn-watch-add" class="btn">Add</button>
       </div>
       <ul id="watch-list" class="chip-list"></ul>
+      <label class="checkbox">
+        <input type="checkbox" id="watch-all" />
+        Listen to all events (catch-all)
+      </label>
+      <p class="hint">Logs any event not already in the list above.</p>
     </section>
 
     <section class="panel panel--wide">
@@ -75,6 +80,19 @@
         <div class="actions">
           <button type="submit" class="btn btn--primary">Send</button>
         </div>
+
+        <h2>Periodic Send</h2>
+        <p class="hint">Repeatedly sends the event name and payload above at a fixed interval.</p>
+        <div class="row">
+          <label>
+            Interval (ms)
+            <input type="number" id="periodic-interval" min="100" step="100" placeholder="5000" value="5000" />
+          </label>
+        </div>
+        <div class="actions">
+          <button type="button" id="btn-periodic" class="btn">Start Periodic</button>
+        </div>
+        <p id="periodic-status" class="hint" hidden></p>
       </form>
 
       <div class="log-header">
