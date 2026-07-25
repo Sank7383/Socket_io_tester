@@ -111,6 +111,28 @@ label.checkbox input {
   margin: 14px 0 2px;
 }
 
+.param-toggle-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.param-toggle {
+  flex: 0 0 110px;
+  margin: 0;
+}
+
+.param-toggle-group input[type="text"] {
+  flex: 1;
+  margin-top: 0;
+}
+
+.param-toggle-group input[type="text"]:disabled {
+  background: var(--bg);
+  color: var(--text-muted);
+}
+
 input[type="text"],
 input[type="number"],
 textarea {

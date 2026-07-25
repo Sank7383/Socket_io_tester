@@ -11,7 +11,11 @@
     port: document.getElementById("cfg-port"),
     path: document.getElementById("cfg-path"),
     asccode: document.getElementById("cfg-asccode"),
+    asccodeEnabled: document.getElementById("cfg-asccode-enabled"),
     bedid: document.getElementById("cfg-bedid"),
+    bedidEnabled: document.getElementById("cfg-bedid-enabled"),
+    type: document.getElementById("cfg-type"),
+    typeEnabled: document.getElementById("cfg-type-enabled"),
     ssl: document.getElementById("cfg-ssl"),
     btnConnect: document.getElementById("btn-connect"),
     btnDisconnect: document.getElementById("btn-disconnect"),
@@ -63,6 +67,13 @@
     els.path.value = saved.path || "/socket.io";
     els.asccode.value = saved.asccode || "0";
     els.bedid.value = saved.bedid || "1";
+    els.type.value = saved.type || "1";
+    els.asccodeEnabled.checked = saved.asccodeEnabled === undefined ? true : !!saved.asccodeEnabled;
+    els.bedidEnabled.checked = saved.bedidEnabled === undefined ? true : !!saved.bedidEnabled;
+    els.typeEnabled.checked = saved.typeEnabled === undefined ? true : !!saved.typeEnabled;
+    syncParamToggle(els.asccodeEnabled, els.asccode);
+    syncParamToggle(els.bedidEnabled, els.bedid);
+    syncParamToggle(els.typeEnabled, els.type);
     els.ssl.checked = !!saved.ssl;
 
     const watched = Array.isArray(saved.watched) && saved.watched.length ? saved.watched : ["message", "welcome"];
@@ -86,6 +97,10 @@
       path: els.path.value.trim(),
       asccode: els.asccode.value.trim(),
       bedid: els.bedid.value.trim(),
+      type: els.type.value.trim(),
+      asccodeEnabled: els.asccodeEnabled.checked,
+      bedidEnabled: els.bedidEnabled.checked,
+      typeEnabled: els.typeEnabled.checked,
       ssl: els.ssl.checked,
       watched: Array.from(watchedHandlers.keys()),
       watchAll: els.watchAll.checked,
@@ -98,6 +113,10 @@
   function generateId() {
     if (window.crypto && typeof crypto.randomUUID === "function") return crypto.randomUUID();
     return `qs-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  }
+
+  function syncParamToggle(checkboxEl, inputEl) {
+    inputEl.disabled = !checkboxEl.checked;
   }
 
   // ---------- logging (textContent only: payloads come from an untrusted server) ----------
@@ -255,11 +274,10 @@
     setStatus("connecting", "Connecting...");
     log("event", `Connecting to ${url}${path} ...`);
 
-    const query = {
-      asccode: els.asccode.value.trim() || "0",
-      d: els.bedid.value.trim() || "1",
-      type: 1,
-    };
+    const query = {};
+    if (els.asccodeEnabled.checked) query.asccode = els.asccode.value.trim() || "0";
+    if (els.bedidEnabled.checked) query.d = els.bedid.value.trim() || "1";
+    if (els.typeEnabled.checked) query.type = els.type.value.trim() || "1";
     customParams.forEach((value, key) => {
       query[key] = value;
     });
@@ -518,6 +536,17 @@
   });
 
   els.watchAll.addEventListener("change", saveConfig);
+
+  [
+    [els.asccodeEnabled, els.asccode],
+    [els.bedidEnabled, els.bedid],
+    [els.typeEnabled, els.type],
+  ].forEach(([checkboxEl, inputEl]) => {
+    checkboxEl.addEventListener("change", () => {
+      syncParamToggle(checkboxEl, inputEl);
+      saveConfig();
+    });
+  });
 
   els.btnParamAdd.addEventListener("click", () => {
     addCustomParam(els.paramKey.value, els.paramValue.value);
