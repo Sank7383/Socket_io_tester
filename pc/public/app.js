@@ -19,6 +19,10 @@
     btnWatchAdd: document.getElementById("btn-watch-add"),
     watchList: document.getElementById("watch-list"),
     watchAll: document.getElementById("watch-all"),
+    paramKey: document.getElementById("param-key"),
+    paramValue: document.getElementById("param-value"),
+    btnParamAdd: document.getElementById("btn-param-add"),
+    paramList: document.getElementById("param-list"),
     sendForm: document.getElementById("send-form"),
     sendEvent: document.getElementById("send-event"),
     sendPayload: document.getElementById("send-payload"),
@@ -41,6 +45,8 @@
   let periodicTimer = null;
   /** @type {Array<{id:string,label:string,event:string,payload:string}>} */
   let quickSends = [];
+  /** @type {Map<string,string>} */
+  const customParams = new Map();
 
   // ---------- persistence ----------
 
@@ -65,6 +71,12 @@
 
     quickSends = Array.isArray(saved.quickSends) ? saved.quickSends : [];
     renderQuickList();
+
+    customParams.clear();
+    if (saved.customParams && typeof saved.customParams === "object") {
+      Object.entries(saved.customParams).forEach(([k, v]) => customParams.set(k, v));
+    }
+    renderParamList();
   }
 
   function saveConfig() {
@@ -78,6 +90,7 @@
       watched: Array.from(watchedHandlers.keys()),
       watchAll: els.watchAll.checked,
       quickSends,
+      customParams: Object.fromEntries(customParams),
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
   }
@@ -163,6 +176,41 @@
     saveConfig();
   }
 
+  // ---------- custom connection parameters ----------
+
+  function renderParamList() {
+    els.paramList.innerHTML = ""; // app-authored content, safe to clear this way
+
+    customParams.forEach((value, key) => {
+      const li = document.createElement("li");
+      li.className = "chip";
+
+      const label = document.createElement("span");
+      label.textContent = `${key}=${value}`;
+
+      const removeBtn = document.createElement("button");
+      removeBtn.type = "button";
+      removeBtn.setAttribute("aria-label", `Remove ${key}`);
+      removeBtn.textContent = "×";
+      removeBtn.addEventListener("click", () => {
+        customParams.delete(key);
+        renderParamList();
+        saveConfig();
+      });
+
+      li.append(label, removeBtn);
+      els.paramList.appendChild(li);
+    });
+  }
+
+  function addCustomParam(key, value) {
+    key = (key || "").trim();
+    if (!key) return;
+    customParams.set(key, (value || "").trim());
+    renderParamList();
+    saveConfig();
+  }
+
   // ---------- catch-all (socket.io-client v2 has no built-in onAny) ----------
 
   function applyCatchAll(sock) {
@@ -207,13 +255,18 @@
     setStatus("connecting", "Connecting...");
     log("event", `Connecting to ${url}${path} ...`);
 
+    const query = {
+      asccode: els.asccode.value.trim() || "0",
+      d: els.bedid.value.trim() || "1",
+      type: 1,
+    };
+    customParams.forEach((value, key) => {
+      query[key] = value;
+    });
+
     socket = io(url, {
       path,
-      query: {
-        asccode: els.asccode.value.trim() || "0",
-        d: els.bedid.value.trim() || "1",
-        type: 1,
-      },
+      query,
       transports: ["websocket"],
       reconnection: true,
       reconnectionDelay: 2000,
@@ -465,6 +518,22 @@
   });
 
   els.watchAll.addEventListener("change", saveConfig);
+
+  els.btnParamAdd.addEventListener("click", () => {
+    addCustomParam(els.paramKey.value, els.paramValue.value);
+    els.paramKey.value = "";
+    els.paramValue.value = "";
+    els.paramKey.focus();
+  });
+
+  [els.paramKey, els.paramValue].forEach((input) => {
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        els.btnParamAdd.click();
+      }
+    });
+  });
 
   els.btnQsAdd.addEventListener("click", addQuickSend);
   [els.qsLabel, els.qsEvent, els.qsPayload].forEach((input) => {

@@ -43,6 +43,15 @@
           Use SSL (https/wss)
         </label>
 
+        <span class="sublabel">Custom Parameters</span>
+        <p class="hint">Extra query-string parameters merged into the connection URL (overrides asccode/d/type if reused).</p>
+        <div class="add-row">
+          <input type="text" id="param-key" placeholder="key" />
+          <input type="text" id="param-value" placeholder="value" />
+          <button type="button" id="btn-param-add" class="btn">Add</button>
+        </div>
+        <ul id="param-list" class="chip-list"></ul>
+
         <div class="actions">
           <button type="submit" id="btn-connect" class="btn btn--primary">Connect</button>
           <button type="button" id="btn-disconnect" class="btn" disabled>Disconnect</button>
